@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 mb-4"><i class="bi bi-search-heart"></i> 校园失物招领系统</h1>
+        <p class="lead mb-5">智能匹配，让失物更易找回，让温暖传递校园</p>
+        <div class="row justify-content-center">
+            <div class="col-md-3 mb-3 mb-md-0">
+                <a href="{{ url_for('main.post_item') }}" class="btn btn-light btn-lg w-100">
+                    <i class="bi bi-plus-circle me-2"></i>发布信息
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ url_for('main.lost_items') }}" class="btn btn-outline-light btn-lg w-100">
+                    <i class="bi bi-search me-2"></i>浏览物品
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mt-5">
+    <div class="row mb-5">
+        <div class="col-md-4 text-center">
+            <div class="card border-0">
+                <div class="card-body">
+                    <i class="bi bi-cpu text-primary" style="font-size: 3rem;"></i>
+                    <h5 class="card-title mt-3">智能匹配</h5>
+                    <p class="card-text text-muted">基于TF-IDF算法智能分析物品特征，自动计算相似度</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 text-center">
+            <div class="card border-0">
+                <div class="card-body">
+                    <i class="bi bi-shield-check text-success" style="font-size: 3rem;"></i>
+                    <h5 class="card-title mt-3">安全验证</h5>
+                    <p class="card-text text-muted">领取码验证机制，确保物品交到正确的失主手中</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 text-center">
+            <div class="card border-0">
+                <div class="card-body">
+                    <i class="bi bi-bar-chart text-info" style="font-size: 3rem;"></i>
+                    <h5 class="card-title mt-3">数据统计</h5>
+                    <p class="card-text text-muted">热门物品类型统计、地点分布地图，助力校园管理</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3><i class="bi bi-question-circle text-danger me-2"></i>最新寻物启事</h3>
+                <a href="{{ url_for('main.lost_items') }}" class="btn btn-outline-primary btn-sm">查看更多</a>
+            </div>
+            {% if lost_items %}
+                <div class="row">
+                    {% for item in lost_items %}
+                    <div class="col-md-6 mb-4">
+                        <div class="card card-hover">
+                            {% if item.image_path %}
+                            <img src="{{ url_for('static', filename=item.image_path) }}" class="card-img-top" alt="{{ item.title }}" style="height: 150px; object-fit: cover;">
+                            {% else %}
+                            <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 150px;">
+                                <i class="bi bi-image text-muted" style="font-size: 3rem;"></i>
+                            </div>
+                            {% endif %}
+                            <div class="card-body">
+                                <span class="badge badge-lost mb-2">寻物</span>
+                                <h5 class="card-title">{{ item.title }}</h5>
+                                <p class="card-text text-muted small">
+                                    <i class="bi bi-geo-alt me-1"></i>{{ item.location }}<br>
+                                    <i class="bi bi-calendar me-1"></i>{{ item.event_time.strftime('%Y-%m-%d %H:%M') }}
+                                </p>
+                                <a href="{{ url_for('main.item_detail', item_id=item.id) }}" class="btn btn-primary btn-sm w-100">查看详情</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i>暂无寻物启事
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-6">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3><i class="bi bi-check-circle text-success me-2"></i>最新失物招领</h3>
+                <a href="{{ url_for('main.found_items') }}" class="btn btn-outline-success btn-sm">查看更多</a>
+            </div>
+            {% if found_items %}
+                <div class="row">
+                    {% for item in found_items %}
+                    <div class="col-md-6 mb-4">
+                        <div class="card card-hover">
+                            {% if item.image_path %}
+                            <img src="{{ url_for('static', filename=item.image_path) }}" class="card-img-top" alt="{{ item.title }}" style="height: 150px; object-fit: cover;">
+                            {% else %}
+                            <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 150px;">
+                                <i class="bi bi-image text-muted" style="font-size: 3rem;"></i>
+                            </div>
+                            {% endif %}
+                            <div class="card-body">
+                                <span class="badge badge-found mb-2">招领</span>
+                                <h5 class="card-title">{{ item.title }}</h5>
+                                <p class="card-text text-muted small">
+                                    <i class="bi bi-geo-alt me-1"></i>{{ item.location }}<br>
+                                    <i class="bi bi-calendar me-1"></i>{{ item.event_time.strftime('%Y-%m-%d %H:%M') }}
+                                </p>
+                                <a href="{{ url_for('main.item_detail', item_id=item.id) }}" class="btn btn-success btn-sm w-100">查看详情</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i>暂无失物招领信息
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

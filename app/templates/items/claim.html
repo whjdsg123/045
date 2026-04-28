@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}申请认领 - 校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="bi bi-hand-index me-2"></i>申请认领</h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info mb-4">
+                        <h5 class="mb-2"><i class="bi bi-info-circle me-2"></i>物品信息</h5>
+                        <p class="mb-0">
+                            <strong>{{ item.title }}</strong> - {{ item.location }}
+                            <span class="badge bg-secondary ms-2">{{ item.item_type }}</span>
+                        </p>
+                    </div>
+
+                    <form method="POST" enctype="multipart/form-data">
+                        <div class="alert alert-warning">
+                            <h6><i class="bi bi-exclamation-triangle me-2"></i>身份验证说明</h6>
+                            <p class="small mb-0">为了确保物品安全，您需要提供以下至少一项验证信息。发布者验证通过后，您将获得领取码。</p>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="proof_description" class="form-label">购买凭证描述</label>
+                            <textarea class="form-control" id="proof_description" name="proof_description" rows="3" placeholder="描述购买时间、购买渠道、订单号等信息..."></textarea>
+                            <div class="form-text">例如：2024年1月在京东购买，订单号12345678</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="proof_image" class="form-label">上传购买凭证图片</label>
+                            <div class="border-2 border-dashed rounded p-4 text-center bg-light">
+                                <input type="file" class="form-control" id="proof_image" name="proof_image" accept="image/*">
+                                <div class="form-text mt-2">支持 JPG、PNG、GIF 格式，可上传订单截图、发票等</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="detail_features" class="form-label">物品细节特征描述 <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="detail_features" name="detail_features" rows="4" required placeholder="请详细描述物品只有失主才知道的细节特征..."></textarea>
+                            <div class="form-text">
+                                例如：钱包内有身份证（姓名：张三）、手机壳是蓝色的、屏幕有一道划痕在左上角等
+                                <br><strong class="text-danger">此信息将用于身份验证，请尽可能详细描述</strong>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-send me-2"></i>提交认领申请
+                            </button>
+                            <a href="{{ url_for('main.item_detail', item_id=item.id) }}" class="btn btn-outline-secondary">
+                                返回物品详情
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
