@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}编辑资料 - 校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-pencil me-2"></i>编辑个人资料</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data">
+                        <div class="row mb-4">
+                            <div class="col-md-3 text-center">
+                                <label class="form-label">头像</label>
+                                <div class="mb-2">
+                                    {% if user.avatar_path %}
+                                    <img src="{{ url_for('static', filename=user.avatar_path) }}" 
+                                         class="rounded-circle img-thumbnail" 
+                                         width="120" height="120" style="object-fit: cover;">
+                                    {% else %}
+                                    <div class="rounded-circle bg-secondary mx-auto d-flex align-items-center justify-content-center" 
+                                         style="width: 120px; height: 120px;">
+                                        <i class="bi bi-person" style="font-size: 3rem; color: white;"></i>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <input type="file" class="form-control form-control-sm" name="avatar" accept="image/*">
+                            </div>
+                            <div class="col-md-9">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="username" class="form-label">用户名 <span class="text-muted">(不可修改)</span></label>
+                                        <input type="text" class="form-control" id="username" value="{{ user.username }}" disabled>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="email" class="form-label">邮箱</label>
+                                        <input type="email" class="form-control" id="email" name="email" value="{{ user.email }}" required>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="real_name" class="form-label">真实姓名</label>
+                                        <input type="text" class="form-control" id="real_name" name="real_name" 
+                                               value="{{ user.real_name or '' }}" placeholder="请输入真实姓名">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="student_id" class="form-label">学号</label>
+                                        <input type="text" class="form-control" id="student_id" name="student_id" 
+                                               value="{{ user.student_id or '' }}" placeholder="请输入学号">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="phone" class="form-label">手机号</label>
+                                    <input type="tel" class="form-control" id="phone" name="phone" 
+                                           value="{{ user.phone or '' }}" placeholder="请输入手机号">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="bio" class="form-label">个人简介</label>
+                            <textarea class="form-control" id="bio" name="bio" rows="3" 
+                                      placeholder="介绍一下自己...">{{ user.bio or '' }}</textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('main.profile') }}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left me-1"></i>返回
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check me-1"></i>保存修改
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

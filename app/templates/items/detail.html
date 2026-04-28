@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.title }} - 校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge {% if item.item_category == 'lost' %}badge-lost{% else %}badge-found{% endif %} me-2">
+                            {% if item.item_category == 'lost' %}寻物启事{% else %}失物招领{% endif %}
+                        </span>
+                        <span class="badge bg-secondary">{{ item.item_type }}</span>
+                        {% if item.status == 'claimed' %}
+                        <span class="badge bg-warning ms-2">已认领</span>
+                        {% elif item.status == 'archived' %}
+                        <span class="badge bg-secondary ms-2">已归档</span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex align-items-center">
+                        {% if item.view_count %}
+                        <small class="text-muted me-3"><i class="bi bi-eye me-1"></i>{{ item.view_count }} 次浏览</small>
+                        {% endif %}
+                        <small class="text-muted">{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">{{ item.title }}</h3>
+                    
+                    {% if all_images and all_images|length > 0 %}
+                    <div class="mb-4">
+                        {% if all_images|length == 1 %}
+                        <img src="{{ url_for('static', filename=all_images[0]) }}" class="img-fluid rounded" alt="{{ item.title }}" style="max-height: 400px;">
+                        {% else %}
+                        <div id="itemCarousel" class="carousel slide" data-bs-ride="carousel">
+                            <div class="carousel-inner">
+                                {% for image in all_images %}
+                                <div class="carousel-item {% if loop.first %}active{% endif %}">
+                                    <img src="{{ url_for('static', filename=image) }}" class="d-block w-100 rounded" alt="{{ item.title }}" style="max-height: 400px; object-fit: contain;">
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% if all_images|length > 1 %}
+                            <button class="carousel-control-prev" type="button" data-bs-target="#itemCarousel" data-bs-slide="prev">
+                                <span class="carousel-control-prev-icon bg-dark rounded" style="width: 40px; height: 40px;"></span>
+                            </button>
+                            <button class="carousel-control-next" type="button" data-bs-target="#itemCarousel" data-bs-slide="next">
+                                <span class="carousel-control-next-icon bg-dark rounded" style="width: 40px; height: 40px;"></span>
+                            </button>
+                            {% endif %}
+                        </div>
+                        {% if all_images|length > 1 %}
+                        <div class="d-flex justify-content-center mt-2 flex-wrap">
+                            {% for image in all_images %}
+                            <div class="p-1">
+                                <img src="{{ url_for('static', filename=image) }}" class="img-thumbnail" style="width: 80px; height: 80px; object-fit: cover; cursor: pointer;"
+                                     data-bs-target="#itemCarousel" data-bs-slide-to="{{ loop.index0 }}">
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-geo-alt text-primary me-2"></i>{% if item.item_category == 'lost' %}丢失地点{% else %}拾取地点{% endif %}</h6>
+                            <p class="text-muted">{{ item.location }}</p>
+                            {% if item.latitude and item.longitude %}
+                            <small class="text-muted"><i class="bi bi-map me-1"></i>坐标: {{ item.latitude }}, {{ item.longitude }}</small>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-calendar text-primary me-2"></i>{% if item.item_category == 'lost' %}丢失时间{% else %}拾取时间{% endif %}</h6>
+                            <p class="text-muted">{{ item.event_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                        </div>
+                    </div>
+                    
+                    {% if item.color or item.brand %}
+                    <div class="row mb-4">
+                        {% if item.color %}
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-palette text-primary me-2"></i>颜色</h6>
+                            <p class="text-muted">{{ item.color }}</p>
+                        </div>
+                        {% endif %}
+                        {% if item.brand %}
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-tag text-primary me-2"></i>品牌</h6>
+                            <p class="text-muted">{{ item.brand }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    
+                    <h6><i class="bi bi-file-text text-primary me-2"></i>详细描述</h6>
+                    <p class="text-muted">{{ item.description }}</p>
+                    
+                    {% if item.claim_code and item.user_id == current_user.id %}
+                    <div class="alert alert-info mt-4">
+                        <h6><i class="bi bi-key me-2"></i>领取码</h6>
+                        <div class="d-flex align-items-center">
+                            <p class="h3 text-primary mb-0 me-3" style="font-family: monospace; letter-spacing: 0.2rem;">{{ item.claim_code }}</p>
+                            <button class="btn btn-sm btn-outline-primary" onclick="navigator.clipboard.writeText('{{ item.claim_code }}')">
+                                <i class="bi bi-clipboard"></i> 复制
+                            </button>
+                        </div>
+                        <small class="text-muted">请在验证认领者身份后提供此领取码</small>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-person text-muted me-2"></i>
+                            <span class="text-muted">发布者：</span>
+                            <strong>{{ item.owner.username }}</strong>
+                            {% if item.owner.real_name %}
+                            <span class="text-muted">（{{ item.owner.real_name }}）</span>
+                            {% endif %}
+                        </div>
+                        {% if current_user.is_authenticated and item.user_id != current_user.id and item.status == 'active' %}
+                            {% if item.item_category == 'found' %}
+                            <a href="{{ url_for('main.claim_item', item_id=item.id) }}" class="btn btn-success">
+                                <i class="bi bi-hand-index me-2"></i>申请认领
+                            </a>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if matches %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-link-45deg text-warning me-2"></i>可能匹配的物品</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for match in matches %}
+                        {% set matched_item = match.matched_item if match.item_id == item.id else Item.query.get(match.item_id) %}
+                        {% if matched_item %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between">
+                                        <div>
+                                            <span class="badge {% if matched_item.item_category == 'lost' %}badge-lost{% else %}badge-found{% endif %} me-2">
+                                                {% if matched_item.item_category == 'lost' %}寻物{% else %}招领{% endif %}
+                                            </span>
+                                            <h6 class="mt-2 mb-1">{{ matched_item.title }}</h6>
+                                            <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ matched_item.location }}</small>
+                                        </div>
+                                        <div class="text-end">
+                                            <span class="h4 text-warning">{{ (match.similarity_score * 100)|round(1) }}%</span>
+                                            <p class="small text-muted">匹配度</p>
+                                        </div>
+                                    </div>
+                                    <a href="{{ url_for('main.item_detail', item_id=matched_item.id) }}" class="btn btn-outline-primary btn-sm w-100 mt-2">查看详情</a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if claims and (item.user_id == current_user.id or current_user.id in [c.claimant_id for c in claims]) %}
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-list-check text-info me-2"></i>认领申请</h5>
+                </div>
+                <div class="card-body">
+                    {% for claim in claims %}
+                    <div class="border rounded p-3 mb-3 {% if claim.status == 'approved' %}border-success{% elif claim.status == 'rejected' %}border-danger{% endif %}">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <i class="bi bi-person text-muted me-2"></i>
+                                <strong>{{ claim.claimant.username }}</strong>
+                                <span class="badge {% if claim.status == 'pending' %}bg-warning{% elif claim.status == 'approved' %}bg-success{% elif claim.status == 'completed' %}bg-info{% else %}bg-danger{% endif %} ms-2">
+                                    {% if claim.status == 'pending' %}待处理
+                                    {% elif claim.status == 'approved' %}已批准
+                                    {% elif claim.status == 'completed' %}已完成
+                                    {% else %}已拒绝{% endif %}
+                                </span>
+                            </div>
+                            <small class="text-muted">{{ claim.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                        </div>
+                        
+                        {% if claim.proof_description %}
+                        <p class="mb-2"><strong>购买凭证描述：</strong>{{ claim.proof_description }}</p>
+                        {% endif %}
+                        
+                        {% if claim.detail_features %}
+                        <p class="mb-2"><strong>细节特征：</strong>{{ claim.detail_features }}</p>
+                        {% endif %}
+                        
+                        {% if claim.proof_image_path %}
+                        <div class="mb-2">
+                            <img src="{{ url_for('static', filename=claim.proof_image_path) }}" class="img-thumbnail" style="max-height: 150px;">
+                        </div>
+                        {% endif %}
+                        
+                        {% if item.user_id == current_user.id and claim.status == 'pending' %}
+                        <div class="d-flex gap-2 mt-3">
+                            <a href="{{ url_for('main.approve_claim', claim_id=claim.id) }}" class="btn btn-success btn-sm">
+                                <i class="bi bi-check-circle me-1"></i>批准认领
+                            </a>
+                            <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#rejectModal{{ claim.id }}">
+                                <i class="bi bi-x-circle me-1"></i>拒绝认领
+                            </button>
+                        </div>
+                        
+                        <div class="modal fade" id="rejectModal{{ claim.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <form action="{{ url_for('main.reject_claim', claim_id=claim.id) }}" method="POST">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">拒绝认领申请</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <label class="form-label">拒绝原因</label>
+                                                <textarea class="form-control" name="reject_reason" rows="3" placeholder="请说明拒绝原因..."></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                            <button type="submit" class="btn btn-danger">确认拒绝</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-info-circle text-primary me-2"></i>操作提示</h5>
+                </div>
+                <div class="card-body">
+                    {% if item.item_category == 'lost' %}
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-lightbulb me-2"></i>寻物启事</h6>
+                        <p class="small mb-0">这是一条寻物启事。如果您捡到了类似物品，请发布招领信息，系统会自动匹配。</p>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-success">
+                        <h6><i class="bi bi-lightbulb me-2"></i>失物招领</h6>
+                        <p class="small mb-0">这是一条失物招领信息。如果这是您的物品，请点击"申请认领"提交验证信息。</p>
+                    </div>
+                    {% endif %}
+                    
+                    <ul class="list-unstyled small text-muted">
+                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>系统会自动匹配相似物品</li>
+                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>认领需要验证身份信息</li>
+                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>领取码确保物品安全交接</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

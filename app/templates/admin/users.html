@@ -1,0 +1,137 @@
+{% extends "admin/base.html" %}
+
+{% block title %}用户管理 - 管理后台{% endblock %}
+
+{% block page_title %}用户管理{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" class="form-control" name="search" placeholder="搜索用户名/邮箱/姓名" value="{{ search }}">
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" name="role">
+                    <option value="">全部角色</option>
+                    <option value="user" {% if role == 'user' %}selected{% endif %}>普通用户</option>
+                    <option value="admin" {% if role == 'admin' %}selected{% endif %}>管理员</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-1"></i>搜索
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if pagination.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>用户名</th>
+                        <th>邮箱</th>
+                        <th>真实姓名</th>
+                        <th>学号</th>
+                        <th>角色</th>
+                        <th>状态</th>
+                        <th>注册时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in pagination.items %}
+                    <tr>
+                        <td>{{ user.id }}</td>
+                        <td>
+                            <strong>{{ user.username }}</strong>
+                            {% if user.avatar_path %}
+                            <img src="{{ url_for('static', filename=user.avatar_path) }}" class="rounded-circle" width="24" height="24" style="object-fit: cover;">
+                            {% endif %}
+                        </td>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.real_name or '-' }}</td>
+                        <td>{{ user.student_id or '-' }}</td>
+                        <td>
+                            <span class="badge {% if user.is_admin() %}bg-warning{% else %}bg-secondary{% endif %}">
+                                {{ '管理员' if user.is_admin() else '普通用户' }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge {% if user.is_active %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ '正常' if user.is_active else '禁用' }}
+                            </span>
+                        </td>
+                        <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                {% if not user.is_admin() or current_user.id != user.id %}
+                                <form action="{{ url_for('admin.toggle_user_status', user_id=user.id) }}" method="POST" style="display:inline;">
+                                    <button type="submit" class="btn btn-sm {% if user.is_active %}btn-danger{% else %}btn-success{% endif %}" 
+                                            onclick="return confirm('确定要{{ '禁用' if user.is_active else '启用' }}该用户吗？')">
+                                        {{ '禁用' if user.is_active else '启用' }}
+                                    </button>
+                                </form>
+                                {% endif %}
+                                {% if current_user.id != user.id %}
+                                <form action="{{ url_for('admin.toggle_user_role', user_id=user.id) }}" method="POST" style="display:inline; margin-left:4px;">
+                                    <button type="submit" class="btn btn-sm btn-warning"
+                                            onclick="return confirm('确定要将该用户设为{{ '管理员' if user.role == 'user' else '普通用户' }}吗？')">
+                                        设为{{ '管理员' if user.role == 'user' else '普通用户' }}
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pagination.pages > 1 %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin.users', page=pagination.prev_num, search=search, role=role) }}">上一页</a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages(left_edge=2, left_current=2, right_current=3, right_edge=2) %}
+                    {% if page_num %}
+                        {% if page_num != pagination.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.users', page=page_num, search=search, role=role) }}">{{ page_num }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin.users', page=pagination.next_num, search=search, role=role) }}">下一页</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <p class="text-muted text-center py-5">暂无用户数据</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

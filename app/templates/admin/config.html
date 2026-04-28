@@ -1,0 +1,148 @@
+{% extends "admin/base.html" %}
+
+{% block title %}系统配置 - 管理后台{% endblock %}
+
+{% block page_title %}系统配置{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-sliders me-2"></i>配置项</h5>
+            </div>
+            <div class="card-body">
+                {% if configs %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>配置键</th>
+                                <th>配置值</th>
+                                <th>描述</th>
+                                <th>更新时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for config in configs %}
+                            <tr>
+                                <td><code>{{ config.key }}</code></td>
+                                <td>
+                                    <form action="{{ url_for('admin.update_config') }}" method="POST" class="d-flex">
+                                        <input type="hidden" name="key" value="{{ config.key }}">
+                                        {% if config.value == 'True' or config.value == 'False' %}
+                                        <select name="value" class="form-select form-select-sm me-2" style="width: auto;">
+                                            <option value="True" {% if config.value == 'True' %}selected{% endif %}>是</option>
+                                            <option value="False" {% if config.value == 'False' %}selected{% endif %}>否</option>
+                                        </select>
+                                        {% else %}
+                                        <input type="text" name="value" class="form-control form-control-sm me-2" 
+                                               value="{{ config.value }}" style="width: 150px;">
+                                        {% endif %}
+                                        <button type="submit" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-check"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                                <td>{{ config.description }}</td>
+                                <td>{{ config.updated_at.strftime('%Y-%m-%d %H:%M') if config.updated_at else '-' }}</td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" 
+                                            data-bs-toggle="modal" data-bs-target="#configModal"
+                                            data-key="{{ config.key }}" 
+                                            data-value="{{ config.value }}"
+                                            data-description="{{ config.description }}">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-5">暂无配置数据</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>配置说明</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6 class="alert-heading"><i class="bi bi-lightbulb me-1"></i>提示</h6>
+                    <p class="small mb-0">修改配置后立即生效，无需重启服务器。</p>
+                </div>
+                
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">
+                        <strong>site_name</strong><br>
+                        <small class="text-muted">网站名称，显示在页面标题和邮件中</small>
+                    </li>
+                    <li class="list-group-item">
+                        <strong>similarity_threshold</strong><br>
+                        <small class="text-muted">相似度匹配阈值，范围0-1，默认0.6</small>
+                    </li>
+                    <li class="list-group-item">
+                        <strong>archive_days</strong><br>
+                        <small class="text-muted">自动归档天数，默认30天</small>
+                    </li>
+                    <li class="list-group-item">
+                        <strong>max_images_per_item</strong><br>
+                        <small class="text-muted">每个物品最多图片数，默认5张</small>
+                    </li>
+                    <li class="list-group-item">
+                        <strong>enable_email_notification</strong><br>
+                        <small class="text-muted">是否启用邮件通知功能</small>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="configModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">编辑配置</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('admin.update_config') }}" method="POST">
+                <div class="modal-body">
+                    <input type="hidden" name="key" id="modalKey">
+                    <div class="mb-3">
+                        <label class="form-label">配置值</label>
+                        <input type="text" class="form-control" name="value" id="modalValue">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <input type="text" class="form-control" id="modalDescription" disabled>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const configModal = document.getElementById('configModal')
+configModal.addEventListener('show.bs.modal', function (event) {
+    const button = event.relatedTarget
+    document.getElementById('modalKey').value = button.getAttribute('data-key')
+    document.getElementById('modalValue').value = button.getAttribute('data-value')
+    document.getElementById('modalDescription').value = button.getAttribute('data-description')
+})
+</script>
+{% endblock %}
