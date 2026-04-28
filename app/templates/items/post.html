@@ -69,28 +69,71 @@
                             </div>
                         </div>
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="location" class="form-label">地点 <span class="text-danger">*</span></label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
-                                    <input type="text" class="form-control" id="location" name="location" required placeholder="例如：图书馆、教学楼A座、食堂门口">
-                                </div>
+                        <div class="card mb-4">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="bi bi-geo-alt text-primary me-2"></i>位置信息</h6>
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="event_time" class="form-label">时间 <span class="text-danger">*</span></label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-calendar"></i></span>
-                                    <input type="datetime-local" class="form-control" id="event_time" name="event_time" required>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="location" class="form-label">地点名称 <span class="text-danger">*</span></label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+                                            <input type="text" class="form-control" id="location" name="location" required placeholder="例如：图书馆、教学楼A座、食堂门口">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="event_time" class="form-label">时间 <span class="text-danger">*</span></label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-calendar"></i></span>
+                                            <input type="datetime-local" class="form-control" id="event_time" name="event_time" required>
+                                        </div>
+                                    </div>
                                 </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="latitude" class="form-label">纬度（选填，用于地图显示）</label>
+                                        <input type="number" step="any" class="form-control" id="latitude" name="latitude" placeholder="例如：39.9042">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="longitude" class="form-label">经度（选填，用于地图显示）</label>
+                                        <input type="number" step="any" class="form-control" id="longitude" name="longitude" placeholder="例如：116.4074">
+                                    </div>
+                                </div>
+                                <small class="text-muted">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    经纬度坐标可通过地图工具获取，用于统计页面的地图分布展示。
+                                </small>
                             </div>
                         </div>
 
-                        <div class="mb-4">
-                            <label for="image" class="form-label">物品图片</label>
-                            <div class="border-2 border-dashed rounded p-4 text-center bg-light">
-                                <input type="file" class="form-control" id="image" name="image" accept="image/*">
-                                <div class="form-text mt-2">支持 JPG、PNG、GIF 格式，文件大小不超过 16MB</div>
+                        <div class="card mb-4">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="bi bi-image text-primary me-2"></i>物品图片（最多 {{ max_images }} 张）</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">封面图片</label>
+                                        <div class="border-2 border-dashed rounded p-3 text-center bg-light image-upload" data-index="0">
+                                            <i class="bi bi-camera text-muted" style="font-size: 2rem;"></i>
+                                            <input type="file" class="form-control form-control-sm mt-2" name="image" accept="image/*">
+                                        </div>
+                                    </div>
+                                    {% for i in range(1, max_images) %}
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">附加图片 {{ i }}</label>
+                                        <div class="border-2 border-dashed rounded p-3 text-center bg-light image-upload">
+                                            <i class="bi bi-plus text-muted" style="font-size: 2rem;"></i>
+                                            <input type="file" class="form-control form-control-sm mt-2" name="additional_image_{{ i }}" accept="image/*">
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <small class="text-muted">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    支持 JPG、PNG、GIF、WebP 格式，单张图片不超过 16MB。第一张图片将作为封面。
+                                </small>
                             </div>
                         </div>
 
@@ -120,6 +163,24 @@
     const now = new Date();
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     document.getElementById('event_time').value = now.toISOString().slice(0, 16);
+
+    document.querySelectorAll('input[type="file"][name^="image"], input[type="file"][name^="additional_image_"]').forEach(function(input) {
+        input.addEventListener('change', function(e) {
+            const container = this.closest('.image-upload');
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    container.innerHTML = `
+                        <img src="${e.target.result}" class="img-thumbnail" style="max-height: 100px; max-width: 100%;">
+                        <input type="file" class="form-control form-control-sm mt-2" name="${input.name}" accept="image/*">
+                    `;
+                    const newInput = container.querySelector('input[type="file"]');
+                    newInput.addEventListener('change', arguments.callee);
+                }
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+    });
 </script>
 {% endblock %}
 {% endblock %}

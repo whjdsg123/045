@@ -44,6 +44,12 @@
             padding: 2rem 0;
             margin-top: 3rem;
         }
+        .dropdown-menu {
+            min-width: 200px;
+        }
+        .search-form {
+            width: 300px;
+        }
     </style>
 </head>
 <body>
@@ -70,11 +76,21 @@
                         <a class="nav-link" href="{{ url_for('main.statistics') }}">统计分析</a>
                     </li>
                 </ul>
+                
+                <form class="d-flex search-form me-3" action="{{ url_for('main.search') }}" method="GET">
+                    <div class="input-group">
+                        <input type="text" class="form-control" name="q" placeholder="搜索物品..." aria-label="Search">
+                        <button class="btn btn-outline-primary" type="submit">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </form>
+                
                 <ul class="navbar-nav">
                     {% if current_user.is_authenticated %}
                         <li class="nav-item">
                             <a class="nav-link" href="{{ url_for('main.post_item') }}">
-                                <i class="bi bi-plus-circle"></i> 发布信息
+                                <i class="bi bi-plus-circle"></i> 发布
                             </a>
                         </li>
                         <li class="nav-item position-relative">
@@ -83,15 +99,33 @@
                                 <span id="unread-badge" class="badge bg-danger rounded-pill" style="display:none; font-size:0.6rem; position:absolute; top:5px; right:-5px;">0</span>
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('main.my_items') }}">
-                                <i class="bi bi-person"></i> {{ current_user.username }}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                                {% if current_user.avatar_path %}
+                                <img src="{{ url_for('static', filename=current_user.avatar_path) }}" class="rounded-circle" width="24" height="24" style="object-fit: cover;">
+                                {% else %}
+                                <i class="bi bi-person-circle"></i>
+                                {% endif %}
+                                {{ current_user.username }}
                             </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('auth.logout') }}">
-                                <i class="bi bi-box-arrow-right"></i> 退出
-                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{{ url_for('main.profile') }}">
+                                    <i class="bi bi-person me-2"></i>个人资料
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('main.my_items') }}">
+                                    <i class="bi bi-box-seam me-2"></i>我的物品
+                                </a></li>
+                                {% if current_user.is_admin() %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('admin.index') }}">
+                                    <i class="bi bi-gear me-2"></i>管理后台
+                                </a></li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
+                                    <i class="bi bi-box-arrow-right me-2"></i>退出登录
+                                </a></li>
+                            </ul>
                         </li>
                     {% else %}
                         <li class="nav-item">

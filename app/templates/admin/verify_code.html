@@ -1,0 +1,143 @@
+{% extends "admin/base.html" %}
+
+{% block title %}领取码验证 - 管理后台{% endblock %}
+
+{% block page_title %}领取码验证{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-key me-2"></i>领取码验证</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">输入认领人提供的领取码，验证物品信息并完成交接。</p>
+                
+                <form method="POST" class="mb-4">
+                    <div class="mb-3">
+                        <label for="claim_code" class="form-label fw-bold">领取码</label>
+                        <input type="text" class="form-control form-control-lg text-center" 
+                               id="claim_code" name="claim_code" 
+                               placeholder="请输入8位领取码" 
+                               maxlength="10"
+                               style="font-size: 2rem; letter-spacing: 0.5rem; font-family: monospace;">
+                    </div>
+                    <button type="submit" class="btn btn-info btn-lg w-100">
+                        <i class="bi bi-search me-2"></i>验证领取码
+                    </button>
+                </form>
+
+                {% if valid %}
+                <div class="card border-success">
+                    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-check-circle me-2"></i>领取码有效</h5>
+                        {% if already_used %}
+                        <span class="badge bg-warning">已使用</span>
+                        {% else %}
+                        <span class="badge bg-light text-dark">待确认</span>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <h6 class="text-muted">物品标题</h6>
+                                <p class="fw-bold">{{ item.title }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-muted">物品类型</h6>
+                                <p>{{ item.item_type }}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <h6 class="text-muted">丢失/拾取地点</h6>
+                                <p>{{ item.location }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-muted">发布者</h6>
+                                <p>{{ item.owner.username }}</p>
+                            </div>
+                        </div>
+
+                        {% if item.image_path %}
+                        <div class="mb-3">
+                            <h6 class="text-muted">物品图片</h6>
+                            <img src="{{ url_for('static', filename=item.image_path) }}" 
+                                 class="img-thumbnail" style="max-height: 200px;">
+                        </div>
+                        {% endif %}
+
+                        {% if claim %}
+                        <div class="alert alert-info mb-3">
+                            <h6 class="alert-heading"><i class="bi bi-person-circle me-1"></i>认领人信息</h6>
+                            <p class="mb-1"><strong>用户名：</strong>{{ claim.claimant.username }}</p>
+                            {% if claim.claimant.real_name %}
+                            <p class="mb-1"><strong>真实姓名：</strong>{{ claim.claimant.real_name }}</p>
+                            {% endif %}
+                            {% if claim.claimant.phone %}
+                            <p class="mb-0"><strong>联系电话：</strong>{{ claim.claimant.phone }}</p>
+                            {% endif %}
+                        </div>
+
+                        {% if claim.detail_features %}
+                        <div class="mb-3">
+                            <h6 class="text-muted">认领人描述的细节特征</h6>
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <p class="mb-0">{{ claim.detail_features }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endif %}
+
+                        {% if not already_used and claim %}
+                        <form action="{{ url_for('admin.confirm_claim_code', item_id=item.id) }}" method="POST"
+                              onsubmit="return confirm('确认物品已交接给认领人吗？此操作不可撤销。')">
+                            <button type="submit" class="btn btn-success btn-lg w-100">
+                                <i class="bi bi-check2-circle me-2"></i>确认交接完成
+                            </button>
+                        </form>
+                        {% elif already_used %}
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            此领取码已于 {{ item.updated_at.strftime('%Y-%m-%d %H:%M') }} 使用
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% elif request.method == 'POST' and not valid %}
+                <div class="alert alert-danger">
+                    <i class="bi bi-x-circle me-2"></i>
+                    领取码无效，请检查后重试
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>使用说明</h5>
+            </div>
+            <div class="card-body">
+                <ol class="mb-0">
+                    <li class="mb-2">认领人在认领申请被批准后，会收到8位领取码</li>
+                    <li class="mb-2">线下交接时，认领人提供领取码</li>
+                    <li class="mb-2">管理员在此页面输入领取码，验证物品和认领人信息</li>
+                    <li>确认信息无误后，点击"确认交接完成"完成整个流程</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('claim_code').addEventListener('input', function(e) {
+    this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+});
+</script>
+{% endblock %}

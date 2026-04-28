@@ -1,0 +1,159 @@
+{% extends "admin/base.html" %}
+
+{% block title %}物品管理 - 管理后台{% endblock %}
+
+{% block page_title %}物品管理{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <input type="text" class="form-control" name="search" placeholder="搜索标题/描述/地点" value="{{ search }}">
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="status">
+                    <option value="">全部状态</option>
+                    <option value="active" {% if status == 'active' %}selected{% endif %}>进行中</option>
+                    <option value="claimed" {% if status == 'claimed' %}selected{% endif %}>已认领</option>
+                    <option value="archived" {% if status == 'archived' %}selected{% endif %}>已归档</option>
+                    <option value="deleted" {% if status == 'deleted' %}selected{% endif %}>已删除</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="category">
+                    <option value="">全部类型</option>
+                    <option value="lost" {% if category == 'lost' %}selected{% endif %}>寻物启事</option>
+                    <option value="found" {% if category == 'found' %}selected{% endif %}>失物招领</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-1"></i>搜索
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if pagination.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>图片</th>
+                        <th>标题</th>
+                        <th>类型</th>
+                        <th>分类</th>
+                        <th>地点</th>
+                        <th>状态</th>
+                        <th>发布者</th>
+                        <th>发布时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in pagination.items %}
+                    <tr>
+                        <td>{{ item.id }}</td>
+                        <td>
+                            {% if item.image_path %}
+                            <img src="{{ url_for('static', filename=item.image_path) }}" class="rounded" width="50" height="50" style="object-fit: cover;">
+                            {% else %}
+                            <span class="text-muted"><i class="bi bi-image" style="font-size: 1.5rem;"></i></span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ item.title }}</strong>
+                            {% if item.additional_images|length > 0 %}
+                            <span class="badge bg-info ms-1">+{{ item.additional_images|length }}图</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.item_type }}</td>
+                        <td>
+                            <span class="badge {% if item.item_category == 'lost' %}bg-danger{% else %}bg-success{% endif %}">
+                                {{ '寻物' if item.item_category == 'lost' else '招领' }}
+                            </span>
+                        </td>
+                        <td>{{ item.location }}</td>
+                        <td>
+                            <span class="badge {% if item.status == 'active' %}bg-primary{% elif item.status == 'claimed' %}bg-warning{% elif item.status == 'archived' %}bg-secondary{% else %}bg-danger{% endif %}">
+                                {% if item.status == 'active' %}进行中
+                                {% elif item.status == 'claimed' %}已认领
+                                {% elif item.status == 'archived' %}已归档
+                                {% else %}已删除{% endif %}
+                            </span>
+                        </td>
+                        <td>{{ item.owner.username }}</td>
+                        <td>{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('main.item_detail', item_id=item.id) }}" class="btn btn-sm btn-outline-info" target="_blank">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if item.status != 'deleted' %}
+                                <form action="{{ url_for('admin.delete_item', item_id=item.id) }}" method="POST" style="display:inline;">
+                                    <button type="submit" class="btn btn-sm btn-danger" 
+                                            onclick="return confirm('确定要删除该物品吗？')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                                {% else %}
+                                <form action="{{ url_for('admin.restore_item', item_id=item.id) }}" method="POST" style="display:inline;">
+                                    <button type="submit" class="btn btn-sm btn-success"
+                                            onclick="return confirm('确定要恢复该物品吗？')">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pagination.pages > 1 %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin.items', page=pagination.prev_num, search=search, status=status, category=category) }}">上一页</a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages(left_edge=2, left_current=2, right_current=3, right_edge=2) %}
+                    {% if page_num %}
+                        {% if page_num != pagination.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.items', page=page_num, search=search, status=status, category=category) }}">{{ page_num }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin.items', page=pagination.next_num, search=search, status=status, category=category) }}">下一页</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <p class="text-muted text-center py-5">暂无物品数据</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

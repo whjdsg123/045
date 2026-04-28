@@ -1,0 +1,280 @@
+{% extends "admin/base.html" %}
+
+{% block title %}仪表盘 - 管理后台{% endblock %}
+
+{% block page_title %}仪表盘{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-xl-2 col-md-4 mb-3">
+        <div class="card stat-card primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <p class="text-muted mb-1">用户总数</p>
+                        <h3 class="mb-0">{{ user_count }}</h3>
+                    </div>
+                    <div class="text-primary">
+                        <i class="bi bi-people" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 mb-3">
+        <div class="card stat-card info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <p class="text-muted mb-1">物品总数</p>
+                        <h3 class="mb-0">{{ item_count }}</h3>
+                    </div>
+                    <div class="text-info">
+                        <i class="bi bi-box-seam" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 mb-3">
+        <div class="card stat-card danger">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <p class="text-muted mb-1">寻物启事</p>
+                        <h3 class="mb-0">{{ lost_count }}</h3>
+                    </div>
+                    <div class="text-danger">
+                        <i class="bi bi-question-circle" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 mb-3">
+        <div class="card stat-card success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <p class="text-muted mb-1">失物招领</p>
+                        <h3 class="mb-0">{{ found_count }}</h3>
+                    </div>
+                    <div class="text-success">
+                        <i class="bi bi-check-circle" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 mb-3">
+        <div class="card stat-card warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <p class="text-muted mb-1">待处理认领</p>
+                        <h3 class="mb-0">{{ claim_count }}</h3>
+                    </div>
+                    <div class="text-warning">
+                        <i class="bi bi-list-check" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 mb-3">
+        <div class="card stat-card primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <p class="text-muted mb-1">匹配记录</p>
+                        <h3 class="mb-0">{{ match_count }}</h3>
+                    </div>
+                    <div class="text-primary">
+                        <i class="bi bi-link-45deg" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>发布趋势</h5>
+                <select class="form-select form-select-sm w-auto" id="statsDays">
+                    <option value="7">最近7天</option>
+                    <option value="14">最近14天</option>
+                    <option value="30" selected>最近30天</option>
+                </select>
+            </div>
+            <div class="card-body">
+                <canvas id="trendChart" style="height: 300px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>最近发布</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_items %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>标题</th>
+                                <th>类型</th>
+                                <th>状态</th>
+                                <th>时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in recent_items %}
+                            <tr>
+                                <td>{{ item.title }}</td>
+                                <td>
+                                    <span class="badge {% if item.item_category == 'lost' %}bg-danger{% else %}bg-success{% endif %}">
+                                        {{ '寻物' if item.item_category == 'lost' else '招领' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge {% if item.status == 'active' %}bg-primary{% elif item.status == 'claimed' %}bg-warning{% elif item.status == 'archived' %}bg-secondary{% else %}bg-danger{% endif %}">
+                                        {% if item.status == 'active' %}进行中
+                                        {% elif item.status == 'claimed' %}已认领
+                                        {% elif item.status == 'archived' %}已归档
+                                        {% else %}已删除{% endif %}
+                                    </span>
+                                </td>
+                                <td>{{ item.created_at.strftime('%m-%d %H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-3">暂无数据</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-people me-2"></i>最近注册用户</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_users %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>用户名</th>
+                                <th>邮箱</th>
+                                <th>角色</th>
+                                <th>状态</th>
+                                <th>注册时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in recent_users %}
+                            <tr>
+                                <td>{{ user.username }}</td>
+                                <td>{{ user.email }}</td>
+                                <td>
+                                    <span class="badge {% if user.is_admin() %}bg-warning{% else %}bg-secondary{% endif %}">
+                                        {{ '管理员' if user.is_admin() else '普通用户' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge {% if user.is_active %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ '正常' if user.is_active else '禁用' }}
+                                    </span>
+                                </td>
+                                <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-3">暂无数据</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let trendChart;
+
+function loadStats(days) {
+    fetch('/admin/api/stats?days=' + days)
+        .then(response => response.json())
+        .then(data => {
+            if (trendChart) trendChart.destroy();
+            
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.items.map(d => d.date),
+                    datasets: [
+                        {
+                            label: '物品发布',
+                            data: data.items.map(d => d.count),
+                            borderColor: '#0d6efd',
+                            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: '认领申请',
+                            data: data.claims.map(d => d.count),
+                            borderColor: '#198754',
+                            backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        });
+}
+
+loadStats(30);
+
+document.getElementById('statsDays').addEventListener('change', function() {
+    loadStats(parseInt(this.value));
+});
+</script>
+{% endblock %}

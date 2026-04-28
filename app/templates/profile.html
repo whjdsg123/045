@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}个人资料 - 校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card shadow">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        {% if user.avatar_path %}
+                        <img src="{{ url_for('static', filename=user.avatar_path) }}" 
+                             class="rounded-circle img-thumbnail" 
+                             width="150" height="150" style="object-fit: cover;">
+                        {% else %}
+                        <div class="rounded-circle bg-secondary mx-auto d-flex align-items-center justify-content-center" 
+                             style="width: 150px; height: 150px;">
+                            <i class="bi bi-person" style="font-size: 4rem; color: white;"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <h4 class="card-title">{{ user.username }}</h4>
+                    {% if user.real_name %}
+                    <p class="text-muted mb-2">{{ user.real_name }}</p>
+                    {% endif %}
+                    {% if user.is_admin() %}
+                    <span class="badge bg-warning mb-3">管理员</span>
+                    {% else %}
+                    <span class="badge bg-secondary mb-3">普通用户</span>
+                    {% endif %}
+                    
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('main.edit_profile') }}" class="btn btn-primary">
+                            <i class="bi bi-pencil me-1"></i>编辑资料
+                        </a>
+                        <a href="{{ url_for('main.change_password') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-key me-1"></i>修改密码
+                        </a>
+                        {% if user.is_admin() %}
+                        <a href="{{ url_for('admin.index') }}" class="btn btn-warning">
+                            <i class="bi bi-gear me-1"></i>管理后台
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-person-vcard me-2"></i>基本信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted">用户名</label>
+                            <p class="fw-bold">{{ user.username }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted">邮箱</label>
+                            <p class="fw-bold">{{ user.email }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted">真实姓名</label>
+                            <p class="fw-bold">{{ user.real_name or '未设置' }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted">学号</label>
+                            <p class="fw-bold">{{ user.student_id or '未设置' }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted">手机号</label>
+                            <p class="fw-bold">{{ user.phone or '未设置' }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted">注册时间</label>
+                            <p class="fw-bold">{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                        </div>
+                        {% if user.bio %}
+                        <div class="col-12">
+                            <label class="form-label text-muted">个人简介</label>
+                            <p>{{ user.bio }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart me-2"></i>统计信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="card border-0">
+                                <div class="card-body">
+                                    <h3 class="text-primary">{{ user.items.count() }}</h3>
+                                    <p class="text-muted mb-0">发布物品</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="card border-0">
+                                <div class="card-body">
+                                    <h3 class="text-success">{{ user.claims.count() }}</h3>
+                                    <p class="text-muted mb-0">认领申请</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="card border-0">
+                                <div class="card-body">
+                                    <h3 class="text-info">{{ user.notifications.count() }}</h3>
+                                    <p class="text-muted mb-0">通知消息</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

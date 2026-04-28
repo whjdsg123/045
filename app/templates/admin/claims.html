@@ -1,0 +1,139 @@
+{% extends "admin/base.html" %}
+
+{% block title %}认领管理 - 管理后台{% endblock %}
+
+{% block page_title %}认领管理{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <select class="form-select" name="status">
+                    <option value="">全部状态</option>
+                    <option value="pending" {% if status == 'pending' %}selected{% endif %}>待处理</option>
+                    <option value="approved" {% if status == 'approved' %}selected{% endif %}>已批准</option>
+                    <option value="rejected" {% if status == 'rejected' %}selected{% endif %}>已拒绝</option>
+                    <option value="completed" {% if status == 'completed' %}selected{% endif %}>已完成</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-1"></i>筛选
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if pagination.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>物品</th>
+                        <th>认领人</th>
+                        <th>发布者</th>
+                        <th>验证信息</th>
+                        <th>状态</th>
+                        <th>申请时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for claim in pagination.items %}
+                    <tr>
+                        <td>{{ claim.id }}</td>
+                        <td>
+                            <a href="{{ url_for('main.item_detail', item_id=claim.item_id) }}" target="_blank">
+                                {{ claim.item.title }}
+                            </a>
+                            {% if claim.item.claim_code %}
+                            <br><small class="text-muted">领取码: <code>{{ claim.item.claim_code }}</code></small>
+                            {% endif %}
+                        </td>
+                        <td>{{ claim.claimant.username }}</td>
+                        <td>{{ claim.item.owner.username }}</td>
+                        <td>
+                            {% if claim.detail_features %}
+                            <button type="button" class="btn btn-sm btn-outline-info" 
+                                    data-bs-toggle="tooltip" title="{{ claim.detail_features }}">
+                                查看细节
+                            </button>
+                            {% endif %}
+                            {% if claim.proof_description %}
+                            <span class="badge bg-info ms-1">有凭证</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge {% if claim.status == 'pending' %}bg-warning{% elif claim.status == 'approved' %}bg-success{% elif claim.status == 'completed' %}bg-info{% else %}bg-danger{% endif %}">
+                                {% if claim.status == 'pending' %}待处理
+                                {% elif claim.status == 'approved' %}已批准
+                                {% elif claim.status == 'completed' %}已完成
+                                {% else %}已拒绝{% endif %}
+                            </span>
+                        </td>
+                        <td>{{ claim.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="{{ url_for('main.item_detail', item_id=claim.item_id) }}" class="btn btn-sm btn-outline-info" target="_blank">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pagination.pages > 1 %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin.claims', page=pagination.prev_num, status=status) }}">上一页</a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages(left_edge=2, left_current=2, right_current=3, right_edge=2) %}
+                    {% if page_num %}
+                        {% if page_num != pagination.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.claims', page=page_num, status=status) }}">{{ page_num }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin.claims', page=pagination.next_num, status=status) }}">下一页</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <p class="text-muted text-center py-5">暂无认领数据</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+    return new bootstrap.Tooltip(tooltipTriggerEl)
+})
+</script>
+{% endblock %}
